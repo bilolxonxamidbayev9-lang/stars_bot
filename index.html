@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MyPrimeStars Mini App</title>
+    <script src="https://telegram.org"></script>
+    <style>
+        :root { --bg-dark: #0f1218; --card-bg: #181d26; --text-main: #ffffff; --text-muted: #8a94a6; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        body { background-color: var(--bg-dark); color: var(--text-main); padding: 16px 16px 90px 16px; user-select: none; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+        .greeting small { color: var(--text-muted); font-size: 13px; display: block; }
+        .greeting h1 { font-size: 20px; font-weight: 700; margin-top: 2px; }
+        .avatar { width: 42px; height: 42px; border-radius: 50%; background: #262e3d; object-fit: cover; border: 2px solid #2ea6ff; }
+        .balance-card { background: linear-gradient(135deg, #2799fa 0%, #52b6ff 100%); border-radius: 20px; padding: 20px; position: relative; overflow: hidden; margin-bottom: 16px; box-shadow: 0 8px 20px rgba(39, 153, 250, 0.25); }
+        .balance-card small { font-size: 11px; font-weight: 600; letter-spacing: 0.8px; opacity: 0.9; text-transform: uppercase; }
+        .balance-amount { font-size: 30px; font-weight: 800; margin: 6px 0 14px 0; }
+        .topup-btn { background: rgba(255, 255, 255, 0.22); backdrop-filter: blur(6px); border: none; color: white; padding: 8px 16px; border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer; }
+        .mascot { position: absolute; right: 16px; bottom: 10px; font-size: 64px; opacity: 0.95; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 22px; }
+        .tile { border-radius: 18px; padding: 16px; position: relative; overflow: hidden; cursor: pointer; border: 1px solid rgba(255,255,255,0.06); }
+        .tile:active { transform: scale(0.97); }
+        .tile-icon { font-size: 22px; margin-bottom: 10px; display: block; }
+        .tile h3 { font-size: 16px; font-weight: 700; margin-bottom: 3px; }
+        .tile p { font-size: 12px; color: var(--text-muted); }
+        .tile-deco { position: absolute; right: -8px; bottom: -10px; font-size: 46px; opacity: 0.35; }
+        .tile-stars { background: linear-gradient(145deg, #2b2419, #181d26); }
+        .tile-prem { background: linear-gradient(145deg, #241b35, #181d26); }
+        .tile-gifts { background: linear-gradient(145deg, #2d1926, #181d26); }
+        .tile-ref { background: linear-gradient(145deg, #172b26, #181d26); }
+        .tile-ton { background: linear-gradient(145deg, #162633, #181d26); }
+        .market-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .market-header h2 { font-size: 18px; }
+        .gift-add-btn { background: #e84373; color: white; border: none; padding: 6px 12px; border-radius: 14px; font-size: 12px; font-weight: 600; }
+        .inv-link { color: #5eb5f7; font-size: 12px; font-weight: 600; text-decoration: none; margin-left: 8px; }
+        .search-row { display: flex; gap: 8px; margin-bottom: 16px; }
+        .search-box { flex: 1; background: var(--card-bg); border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 10px 14px; color: white; font-size: 14px; outline: none; }
+        .sort-btn { background: var(--card-bg); border: 1px solid rgba(255,255,255,0.06); color: white; padding: 0 14px; border-radius: 12px; font-size: 13px; }
+        .bottom-nav { position: fixed; bottom: 12px; left: 12px; right: 12px; background: rgba(24, 29, 38, 0.92); backdrop-filter: blur(12px); border-radius: 24px; padding: 8px; display: flex; justify-content: space-around; border: 1px solid rgba(255,255,255,0.08); }
+        .nav-item { display: flex; flex-direction: column; align-items: center; padding: 6px 12px; border-radius: 16px; color: var(--text-muted); font-size: 11px; cursor: pointer; }
+        .nav-item.active { background: #2799fa; color: white; font-weight: 600; }
+        .nav-item span { font-size: 16px; margin-bottom: 2px; }
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); justify-content: center; align-items: flex-end; z-index: 100; }
+        .modal-content { background: #181d26; width: 100%; border-radius: 24px 24px 0 0; padding: 20px; border-top: 1px solid rgba(255,255,255,0.1); }
+        .option-btn { width: 100%; background: #232a36; border: 1px solid rgba(255,255,255,0.06); color: white; padding: 14px; border-radius: 14px; margin-bottom: 10px; display: flex; justify-content: space-between; font-size: 15px; cursor: pointer; }
+        .modal-input { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #2e3746; background: #0f1218; color: white; margin: 10px 0 14px 0; font-size: 15px; }
+        .submit-btn { width: 100%; padding: 14px; background: #2799fa; border: none; border-radius: 14px; color: white; font-size: 16px; font-weight: 700; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="greeting">
+            <small>Assalomu alaykum,</small>
+            <h1 id="userName">Foydalanuvchi</h1>
+        </div>
+        <img id="userAvatar" class="avatar" src="https://flaticon.com" alt="Avatar">
+    </div>
+    <div class="balance-card">
+        <small>BALANS</small>
+        <div class="balance-amount">0 so'm</div>
+        <button class="topup-btn" onclick="openModal('topup')">To'ldirish →</button>
+        <div class="mascot">🐸</div>
+    </div>
+    <div class="grid">
+        <div class="tile tile-stars" onclick="openModal('stars')"><span class="tile-icon">☆</span><h3>Stars</h3><p>Telegram Stars</p><span class="tile-deco">⭐️</span></div>
+        <div class="tile tile-prem" onclick="openModal('premium')"><span class="tile-icon">👑</span><h3>Premium</h3><p>1-12 oy</p><span class="tile-deco">💜</span></div>
+        <div class="tile tile-gifts" onclick="openModal('gifts')"><span class="tile-icon">🎁</span><h3>TG Gifts</h3><p>Bot orqali</p></div>
+        <div class="tile tile-ref" onclick="openModal('ref')"><span class="tile-icon">👥</span><h3>Referal</h3><p>Do'stlarni taklif</p></div>
+        <div class="tile tile-ton" onclick="openModal('ton')"><span class="tile-icon">⇄</span><h3>TON</h3><p>Sotib olish / sotish</p></div>
+    </div>
+    <div class="market-header">
+        <div><h2>Market</h2><small style="color: var(--text-muted); font-size: 12px;">Telegram gifts, kolleksiya va NFT</small></div>
+        <div><button class="gift-add-btn">+ Gift Qo'shish</button><a href="#" class="inv-link">Inventar →</a></div>
+    </div>
+    <div class="search-row"><input type="text" class="search-box" placeholder="🔍 Qidirish..."><button class="sort-btn">⇅ Tartib</button></div>
+    <div class="bottom-nav">
+        <div class="nav-item active"><span>🏪</span>Market</div>
+        <div class="nav-item" onclick="openModal('premium')"><span>👑</span>Premium</div>
+        <div class="nav-item" onclick="openModal('stars')"><span>✨</span>Stars</div>
+        <div class="nav-item" onclick="openModal('gifts')"><span>🎁</span>Gifts</div>
+        <div class="nav-item" onclick="openModal('topup')"><span>👤</span>Profil</div>
+    </div>
+    <div id="orderModal" class="modal" onclick="closeModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <h3 id="modalTitle" style="margin-bottom: 14px;">Tanlang</h3>
+            <div id="modalOptions"></div>
+            <input type="text" id="targetUsername" class="modal-input" placeholder="Qabul qiluvchi @username...">
+            <button class="submit-btn" onclick="submitOrder()">Davom etish →</button>
+        </div>
+    </div>
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+            const u = tg.initDataUnsafe.user;
+            document.getElementById('userName').innerText = u.first_name;
+            if (u.photo_url) document.getElementById('userAvatar').src = u.photo_url;
+        }
+        let selectedItem = "";
+        const catalogs = {
+            stars: [{ name: "⭐️ 50 Stars", price: "15 000 so'm" }, { name: "⭐️ 100 Stars", price: "29 000 so'm" }, { name: "⭐️ 250 Stars", price: "70 000 so'm" }, { name: "⭐️ 500 Stars", price: "135 000 so'm" }],
+            premium: [{ name: "💎 Premium 1 oy", price: "45 000 so'm" }, { name: "💎 Premium 3 oy", price: "125 000 so'm" }, { name: "💎 Premium 6 oy", price: "210 000 so'm" }, { name: "💎 Premium 12 oy", price: "380 000 so'm" }],
+            gifts: [{ name: "🧸 Teddy Bear (15 Stars)", price: "5 000 so'm" }, { name: "🌹 Red Rose (25 Stars)", price: "8 000 so'm" }, { name: "🎂 Birthday Cake (50 Stars)", price: "15 000 so'm" }],
+            ton: [{ name: "💎 1 TON", price: "72 000 so'm" }, { name: "💎 5 TON", price: "355 000 so'm" }],
+            topup: [{ name: "💳 Karta orqali to'ldirish", price: "UzCard / Humo" }],
+            ref: [{ name: "🔗 Referal havolani olish", price: "Har bir do'st uchun 1 000 so'm" }]
+        };
+        function openModal(type) {
+            const modal = document.getElementById('orderModal');
+            const title = document.getElementById('modalTitle');
+            const opts = document.getElementById('modalOptions');
+            opts.innerHTML = ""; selectedItem = "";
+            const titles = { stars: "⭐️ Telegram Stars", premium: "👑 Telegram Premium", gifts: "🎁 TG Gifts", ton: "💎 TON Sotib olish", topup: "💳 Balansni to'ldirish", ref: "👥 Referal tizimi" };
+            title.innerText = titles[type] || "Tanlang";
+            (catalogs[type] || []).forEach(item => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
